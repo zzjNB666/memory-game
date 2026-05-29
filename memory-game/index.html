@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>记忆翻牌游戏</title>
+  <style>
+:root {
+  --bg: #090b18;
+  --panel: rgba(20, 24, 46, 0.88);
+  --panel-border: rgba(255, 255, 255, 0.1);
+  --text: #f8fafc;
+  --muted: #a7b0c5;
+  --accent: #8b5cf6;
+  --accent-2: #22d3ee;
+  --success: #34d399;
+  --card-front: linear-gradient(145deg, #f8fafc, #dbeafe);
+  --card-back: linear-gradient(145deg, #7c3aed, #2563eb 52%, #0891b2);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at top left, rgba(139, 92, 246, 0.38), transparent 34rem),
+    radial-gradient(circle at bottom right, rgba(34, 211, 238, 0.22), transparent 30rem),
+    var(--bg);
+  display: flex;
+  justify-content: center;
+  padding: 28px 14px;
+}
+
+.game-shell {
+  width: min(720px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.hero {
+  width: 100%;
+  text-align: center;
+  padding: 26px 18px 12px;
+}
+
+.eyebrow {
+  color: var(--accent-2);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-size: clamp(32px, 8vw, 58px);
+  line-height: 1.05;
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: clamp(14px, 4vw, 17px);
+}
+
+.difficulty-panel {
+  width: min(620px, 100%);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: rgba(13, 17, 35, 0.7);
+}
+
+.difficulty-button {
+  border: 0;
+  border-radius: 999px;
+  padding: 11px 10px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.18s ease;
+}
+
+.difficulty-button.active,
+.difficulty-button:hover {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 10px 24px rgba(34, 211, 238, 0.2);
+}
+
+.scoreboard {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.stat {
+  padding: 16px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.24);
+  text-align: center;
+}
+
+.label {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.stat strong {
+  font-size: clamp(22px, 6vw, 30px);
+}
+
+.game-board {
+  width: min(620px, 100%);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(10px, 3vw, 16px);
+  padding: clamp(14px, 4vw, 22px);
+  border: 1px solid var(--panel-border);
+  border-radius: 28px;
+  background: rgba(13, 17, 35, 0.78);
+  box-shadow: 0 26px 80px rgba(0, 0, 0, 0.36);
+  perspective: 1000px;
+}
+
+.card {
+  aspect-ratio: 1;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  perspective: 900px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+.card-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 22px;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+
+.card.flipped .card-inner,
+.card.matched .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 22px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  user-select: none;
+}
+
+.card-back {
+  background: var(--card-back);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transform: rotateY(0deg);
+}
+
+.card-back::before {
+  content: "?";
+  color: rgba(255, 255, 255, 0.9);
+  font-size: clamp(28px, 8vw, 48px);
+  font-weight: 900;
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+}
+
+.card-front {
+  background: var(--card-front);
+  color: #111827;
+  font-size: clamp(32px, 9vw, 54px);
+  line-height: 1;
+  transform: rotateY(180deg);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+.card.flipped .card-back,
+.card.matched .card-back {
+  visibility: hidden;
+}
+
+.card.flipped .card-front,
+.card.matched .card-front {
+  visibility: visible;
+}
+
+.card.matched .card-inner {
+  box-shadow:
+    0 0 0 2px rgba(52, 211, 153, 0.9),
+    0 0 26px rgba(52, 211, 153, 0.85),
+    0 16px 36px rgba(0, 0, 0, 0.4);
+  animation: pulseGlow 1.4s ease-in-out infinite alternate;
+}
+
+.restart-button {
+  border: 0;
+  border-radius: 999px;
+  padding: 13px 28px;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 14px 30px rgba(34, 211, 238, 0.22);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.restart-button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(2, 6, 23, 0.76);
+  backdrop-filter: blur(8px);
+}
+
+.modal.show {
+  display: flex;
+}
+
+.modal-card {
+  width: min(380px, 100%);
+  padding: 34px 26px;
+  border: 1px solid var(--panel-border);
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(30, 35, 66, 0.98), rgba(13, 17, 35, 0.98));
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.modal-icon {
+  font-size: 58px;
+  margin-bottom: 10px;
+}
+
+.modal-card h2 {
+  font-size: 30px;
+  margin-bottom: 12px;
+}
+
+.modal-card p:not(.modal-icon) {
+  color: var(--muted);
+  line-height: 1.8;
+  margin-bottom: 24px;
+}
+
+@keyframes pulseGlow {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.16);
+  }
+}
+
+@media (max-width: 520px) {
+  body {
+    padding: 16px 10px;
+  }
+
+  .game-shell {
+    gap: 14px;
+  }
+
+  .difficulty-panel {
+    grid-template-columns: 1fr;
+    border-radius: 20px;
+  }
+
+  .scoreboard {
+    gap: 8px;
+  }
+
+  .stat {
+    padding: 12px 6px;
+    border-radius: 14px;
+  }
+
+  .label {
+    font-size: 12px;
+  }
+
+  .game-board {
+    border-radius: 22px;
+  }
+
+  .card-inner,
+  .card-face {
+    border-radius: 16px;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <section class="hero">
+      <p class="eyebrow">Memory Card Game</p>
+      <h1>记忆翻牌游戏</h1>
+      <p class="subtitle">翻开两张卡牌，找到所有相同的 emoji 组合。</p>
+    </section>
+
+    <section class="difficulty-panel" aria-label="难度选择">
+      <button class="difficulty-button active" type="button" data-difficulty="easy">简单 4x3</button>
+      <button class="difficulty-button" type="button" data-difficulty="normal">普通 4x4</button>
+      <button class="difficulty-button" type="button" data-difficulty="hard">困难 5x4</button>
+    </section>
+
+    <section class="scoreboard" aria-label="游戏状态">
+      <div class="stat">
+        <span class="label">计时器</span>
+        <strong id="timer">00:00</strong>
+      </div>
+      <div class="stat">
+        <span class="label">翻牌次数</span>
+        <strong id="moves">0</strong>
+      </div>
+      <div class="stat">
+        <span class="label">配对成功</span>
+        <strong><span id="matches">0</span>/<span id="totalMatches">6</span></strong>
+      </div>
+    </section>
+
+    <section id="gameBoard" class="game-board" aria-label="记忆翻牌棋盘"></section>
+
+    <button id="restartButton" class="restart-button" type="button">重新开始</button>
+  </main>
+
+  <div id="winModal" class="modal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <p class="modal-icon">🎉</p>
+      <h2 id="winTitle">恭喜通关！</h2>
+      <p id="winMessage">你完成了所有配对。</p>
+      <button id="playAgainButton" class="restart-button" type="button">再玩一次</button>
+    </div>
+  </div>
+
+  <script>
+const emojiPool = ["🌸", "🎵", "🎨", "🎭", "🎪", "🎬", "🎤", "🎸", "🎹", "🌙"];
+const difficulties = {
+  easy: { label: "简单", pairs: 6, columns: 4 },
+  normal: { label: "普通", pairs: 8, columns: 4 },
+  hard: { label: "困难", pairs: 10, columns: 5 }
+};
+
+const gameBoard = document.getElementById("gameBoard");
+const timerEl = document.getElementById("timer");
+const movesEl = document.getElementById("moves");
+const matchesEl = document.getElementById("matches");
+const totalMatchesEl = document.getElementById("totalMatches");
+const difficultyButtons = document.querySelectorAll(".difficulty-button");
+const restartButton = document.getElementById("restartButton");
+const playAgainButton = document.getElementById("playAgainButton");
+const winModal = document.getElementById("winModal");
+const winMessage = document.getElementById("winMessage");
+
+let cards = [];
+let firstCard = null;
+let secondCard = null;
+let lockBoard = false;
+let moves = 0;
+let matches = 0;
+let seconds = 0;
+let timerId = null;
+let gameStarted = false;
+let currentDifficulty = "easy";
+
+function shuffle(array) {
+  return array
+    .map((value) => ({ value, sort: Math.random() }))
+    .sort((a, b) => a.sort - b.sort)
+    .map(({ value }) => value);
+}
+
+function formatTime(totalSeconds) {
+  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+  const remainingSeconds = String(totalSeconds % 60).padStart(2, "0");
+  return `${minutes}:${remainingSeconds}`;
+}
+
+function startTimer() {
+  if (gameStarted) return;
+  gameStarted = true;
+  timerId = setInterval(() => {
+    seconds += 1;
+    timerEl.textContent = formatTime(seconds);
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerId);
+  timerId = null;
+}
+
+function createCard(emoji, index) {
+  const card = document.createElement("button");
+  card.className = "card";
+  card.type = "button";
+  card.dataset.emoji = emoji;
+  card.dataset.index = String(index);
+  card.setAttribute("aria-label", "未翻开的卡牌");
+
+  card.innerHTML = `
+    <span class="card-inner">
+      <span class="card-face card-back"></span>
+      <span class="card-face card-front">${emoji}</span>
+    </span>
+  `;
+
+  card.addEventListener("click", () => handleCardClick(card));
+  return card;
+}
+
+function renderBoard() {
+  const difficulty = difficulties[currentDifficulty];
+  gameBoard.innerHTML = "";
+  gameBoard.style.gridTemplateColumns = `repeat(${difficulty.columns}, 1fr)`;
+  cards = shuffle([...emojiPool.slice(0, difficulty.pairs), ...emojiPool.slice(0, difficulty.pairs)]);
+  cards.forEach((emoji, index) => {
+    gameBoard.appendChild(createCard(emoji, index));
+  });
+}
+
+function updateStats() {
+  movesEl.textContent = String(moves);
+  matchesEl.textContent = String(matches);
+  totalMatchesEl.textContent = String(difficulties[currentDifficulty].pairs);
+  timerEl.textContent = formatTime(seconds);
+}
+
+function resetSelection() {
+  firstCard = null;
+  secondCard = null;
+  lockBoard = false;
+}
+
+function handleCardClick(card) {
+  if (lockBoard || card === firstCard || card.classList.contains("matched")) return;
+
+  startTimer();
+  card.classList.add("flipped");
+  card.setAttribute("aria-label", `卡牌 ${card.dataset.emoji}`);
+
+  if (!firstCard) {
+    firstCard = card;
+    return;
+  }
+
+  secondCard = card;
+  moves += 1;
+  movesEl.textContent = String(moves);
+  checkForMatch();
+}
+
+function checkForMatch() {
+  const isMatch = firstCard.dataset.emoji === secondCard.dataset.emoji;
+
+  if (isMatch) {
+    firstCard.classList.add("matched");
+    secondCard.classList.add("matched");
+    firstCard.disabled = true;
+    secondCard.disabled = true;
+    matches += 1;
+    matchesEl.textContent = String(matches);
+    resetSelection();
+
+    if (matches === difficulties[currentDifficulty].pairs) {
+      finishGame();
+    }
+    return;
+  }
+
+  lockBoard = true;
+  setTimeout(() => {
+    firstCard.classList.remove("flipped");
+    secondCard.classList.remove("flipped");
+    firstCard.setAttribute("aria-label", "未翻开的卡牌");
+    secondCard.setAttribute("aria-label", "未翻开的卡牌");
+    resetSelection();
+  }, 1000);
+}
+
+function finishGame() {
+  stopTimer();
+  setTimeout(() => {
+    winMessage.textContent = `用时 ${formatTime(seconds)}，共翻牌 ${moves} 次。`;
+    winModal.classList.add("show");
+    winModal.setAttribute("aria-hidden", "false");
+  }, 500);
+}
+
+function setDifficulty(difficultyName) {
+  currentDifficulty = difficultyName;
+  difficultyButtons.forEach((button) => {
+    button.classList.toggle("active", button.dataset.difficulty === difficultyName);
+  });
+  restartGame();
+}
+
+function restartGame() {
+  stopTimer();
+  firstCard = null;
+  secondCard = null;
+  lockBoard = false;
+  moves = 0;
+  matches = 0;
+  seconds = 0;
+  gameStarted = false;
+  winModal.classList.remove("show");
+  winModal.setAttribute("aria-hidden", "true");
+  updateStats();
+  renderBoard();
+}
+
+difficultyButtons.forEach((button) => {
+  button.addEventListener("click", () => setDifficulty(button.dataset.difficulty));
+});
+restartButton.addEventListener("click", restartGame);
+playAgainButton.addEventListener("click", restartGame);
+
+restartGame();
+  </script>
+</body>
+</html>

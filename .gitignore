@@ -1,0 +1,11 @@
+node_modules/
+android/.gradle/
+android/.idea/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+android/capacitor-android/build/
+*.apk
+feishu-apps-auth*.png
+personal-intro/
+.DS_Store

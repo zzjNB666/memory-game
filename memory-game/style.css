@@ -1,0 +1,289 @@
+:root {
+  --bg: #090b18;
+  --panel: rgba(20, 24, 46, 0.88);
+  --panel-border: rgba(255, 255, 255, 0.1);
+  --text: #f8fafc;
+  --muted: #a7b0c5;
+  --accent: #8b5cf6;
+  --accent-2: #22d3ee;
+  --success: #34d399;
+  --card-front: linear-gradient(145deg, #f8fafc, #dbeafe);
+  --card-back: linear-gradient(145deg, #7c3aed, #2563eb 52%, #0891b2);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at top left, rgba(139, 92, 246, 0.38), transparent 34rem),
+    radial-gradient(circle at bottom right, rgba(34, 211, 238, 0.22), transparent 30rem),
+    var(--bg);
+  display: flex;
+  justify-content: center;
+  padding: 28px 14px;
+}
+
+.game-shell {
+  width: min(720px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.hero {
+  width: 100%;
+  text-align: center;
+  padding: 26px 18px 12px;
+}
+
+.eyebrow {
+  color: var(--accent-2);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-size: clamp(32px, 8vw, 58px);
+  line-height: 1.05;
+  margin-bottom: 12px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: clamp(14px, 4vw, 17px);
+}
+
+.scoreboard {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.stat {
+  padding: 16px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.24);
+  text-align: center;
+}
+
+.label {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.stat strong {
+  font-size: clamp(22px, 6vw, 30px);
+}
+
+.game-board {
+  width: min(620px, 100%);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(10px, 3vw, 16px);
+  padding: clamp(14px, 4vw, 22px);
+  border: 1px solid var(--panel-border);
+  border-radius: 28px;
+  background: rgba(13, 17, 35, 0.78);
+  box-shadow: 0 26px 80px rgba(0, 0, 0, 0.36);
+  perspective: 1000px;
+}
+
+.card {
+  aspect-ratio: 1;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  perspective: 900px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+.card-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 22px;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+
+.card.flipped .card-inner,
+.card.matched .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 22px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  user-select: none;
+}
+
+.card-back {
+  background: var(--card-back);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transform: rotateY(0deg);
+}
+
+.card-back::before {
+  content: "?";
+  color: rgba(255, 255, 255, 0.9);
+  font-size: clamp(28px, 8vw, 48px);
+  font-weight: 900;
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+}
+
+.card-front {
+  background: var(--card-front);
+  color: #111827;
+  font-size: clamp(32px, 9vw, 54px);
+  line-height: 1;
+  transform: rotateY(180deg);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+.card.flipped .card-back,
+.card.matched .card-back {
+  visibility: hidden;
+}
+
+.card.flipped .card-front,
+.card.matched .card-front {
+  visibility: visible;
+}
+
+.card.matched .card-inner {
+  box-shadow:
+    0 0 0 2px rgba(52, 211, 153, 0.9),
+    0 0 26px rgba(52, 211, 153, 0.85),
+    0 16px 36px rgba(0, 0, 0, 0.4);
+  animation: pulseGlow 1.4s ease-in-out infinite alternate;
+}
+
+.restart-button {
+  border: 0;
+  border-radius: 999px;
+  padding: 13px 28px;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 14px 30px rgba(34, 211, 238, 0.22);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.restart-button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(2, 6, 23, 0.76);
+  backdrop-filter: blur(8px);
+}
+
+.modal.show {
+  display: flex;
+}
+
+.modal-card {
+  width: min(380px, 100%);
+  padding: 34px 26px;
+  border: 1px solid var(--panel-border);
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(30, 35, 66, 0.98), rgba(13, 17, 35, 0.98));
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.modal-icon {
+  font-size: 58px;
+  margin-bottom: 10px;
+}
+
+.modal-card h2 {
+  font-size: 30px;
+  margin-bottom: 12px;
+}
+
+.modal-card p:not(.modal-icon) {
+  color: var(--muted);
+  line-height: 1.8;
+  margin-bottom: 24px;
+}
+
+@keyframes pulseGlow {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.16);
+  }
+}
+
+@media (max-width: 520px) {
+  body {
+    padding: 16px 10px;
+  }
+
+  .game-shell {
+    gap: 14px;
+  }
+
+  .scoreboard {
+    gap: 8px;
+  }
+
+  .stat {
+    padding: 12px 6px;
+    border-radius: 14px;
+  }
+
+  .label {
+    font-size: 12px;
+  }
+
+  .game-board {
+    border-radius: 22px;
+  }
+
+  .card-inner,
+  .card-face {
+    border-radius: 16px;
+  }
+}
