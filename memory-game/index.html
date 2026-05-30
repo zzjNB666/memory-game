@@ -128,6 +128,25 @@ h1 {
   font-size: clamp(22px, 6vw, 30px);
 }
 
+.best-panel {
+  width: min(620px, 100%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  border-radius: 18px;
+  background: rgba(16, 185, 129, 0.08);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.18);
+  color: var(--muted);
+}
+
+.best-panel strong {
+  color: var(--success);
+  text-align: right;
+}
+
 .game-board {
   width: min(620px, 100%);
   display: grid;
@@ -311,6 +330,11 @@ h1 {
     gap: 8px;
   }
 
+  .best-panel {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .stat {
     padding: 12px 6px;
     border-radius: 14px;
@@ -361,6 +385,11 @@ h1 {
       </div>
     </section>
 
+    <section class="best-panel" aria-label="最好成绩">
+      <span>🏆 当前难度最好成绩</span>
+      <strong id="bestRecord">暂无记录</strong>
+    </section>
+
     <section id="gameBoard" class="game-board" aria-label="记忆翻牌棋盘"></section>
 
     <button id="restartButton" class="restart-button" type="button">重新开始</button>
@@ -388,6 +417,7 @@ const timerEl = document.getElementById("timer");
 const movesEl = document.getElementById("moves");
 const matchesEl = document.getElementById("matches");
 const totalMatchesEl = document.getElementById("totalMatches");
+const bestRecordEl = document.getElementById("bestRecord");
 const difficultyButtons = document.querySelectorAll(".difficulty-button");
 const restartButton = document.getElementById("restartButton");
 const playAgainButton = document.getElementById("playAgainButton");
@@ -416,6 +446,33 @@ function formatTime(totalSeconds) {
   const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
   const remainingSeconds = String(totalSeconds % 60).padStart(2, "0");
   return `${minutes}:${remainingSeconds}`;
+}
+
+function getRecordKey() {
+  return `memory-game-best-${currentDifficulty}`;
+}
+
+function getBestRecord() {
+  const rawRecord = localStorage.getItem(getRecordKey());
+  return rawRecord ? JSON.parse(rawRecord) : null;
+}
+
+function isBetterRecord(record) {
+  const bestRecord = getBestRecord();
+  if (!bestRecord) return true;
+  if (record.seconds !== bestRecord.seconds) return record.seconds < bestRecord.seconds;
+  return record.moves < bestRecord.moves;
+}
+
+function saveBestRecord(record) {
+  localStorage.setItem(getRecordKey(), JSON.stringify(record));
+}
+
+function updateBestRecordDisplay() {
+  const bestRecord = getBestRecord();
+  bestRecordEl.textContent = bestRecord
+    ? `${formatTime(bestRecord.seconds)} · ${bestRecord.moves} 次`
+    : "暂无记录";
 }
 
 function startTimer() {
@@ -522,8 +579,21 @@ function checkForMatch() {
 
 function finishGame() {
   stopTimer();
+  const currentRecord = {
+    seconds,
+    moves,
+    finishedAt: new Date().toISOString()
+  };
+  const isNewRecord = isBetterRecord(currentRecord);
+
+  if (isNewRecord) {
+    saveBestRecord(currentRecord);
+    updateBestRecordDisplay();
+  }
+
   setTimeout(() => {
-    winMessage.textContent = `用时 ${formatTime(seconds)}，共翻牌 ${moves} 次。`;
+    const recordText = isNewRecord ? "刷新最好成绩！" : `最好成绩：${bestRecordEl.textContent}`;
+    winMessage.textContent = `用时 ${formatTime(seconds)}，共翻牌 ${moves} 次。${recordText}`;
     winModal.classList.add("show");
     winModal.setAttribute("aria-hidden", "false");
   }, 500);
@@ -549,6 +619,7 @@ function restartGame() {
   winModal.classList.remove("show");
   winModal.setAttribute("aria-hidden", "true");
   updateStats();
+  updateBestRecordDisplay();
   renderBoard();
 }
 
